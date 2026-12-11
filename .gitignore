@@ -1,5 +1,3 @@
 /node_modules
-npm-debug.log
-/public/js/app.js
-/public/js/app.js.map
+/dist
 .env

@@ -15,6 +15,7 @@ import * as olStyle from 'ol/style';
 import olPoint from 'ol/geom/Point';
 import olFeature from 'ol/Feature';
 import olSourceXYZ from 'ol/source/XYZ';
+import olSourceImageTile from 'ol/source/ImageTile';
 import { Control } from 'ol/control';
 import * as olProj from 'ol/proj';
 import * as olInteraction from 'ol/interaction';
@@ -250,12 +251,12 @@ const Index: m.ClosureComponent = () => {
 
     const mapzenKey = 'nyhacpH_Qpixarat23uoRg';
 
-    const elevationSource = new olSourceXYZ({
+    const elevationSource = new olSourceImageTile({
       // attributions: attributions,
       url: `https://tile.nextzen.org/tilezen/terrain/v1/512/terrarium/{z}/{x}/{y}.png?api_key=${mapzenKey}`,
       crossOrigin: 'anonymous',
       maxZoom: 14,
-      imageSmoothing: false,
+      interpolate: false,
       transition: 0,
     });
 
@@ -347,7 +348,6 @@ const Index: m.ClosureComponent = () => {
             // anchorXUnits: 'fraction',
             // anchorYUnits: 'pixels',
             img: canvas,
-            imgSize: [canvas.width, canvas.height],
             // anchor: [150, 150],
             anchor: [0.5, 0.5],
             scale: 1 / devicePixelRatio,
@@ -364,10 +364,10 @@ const Index: m.ClosureComponent = () => {
     class ContourDrag extends olInteraction.Pointer {
       active = false;
 
-      handleDownEvent(mapBrowserEvent: ol.MapBrowserEvent<UIEvent>) {
-        if (hoverStop !== undefined && (mapBrowserEvent.originalEvent as MouseEvent).shiftKey) {
+      handleDownEvent(mapBrowserEvent: ol.MapBrowserEvent<PointerEvent>) {
+        if (hoverStop !== undefined && mapBrowserEvent.originalEvent.shiftKey) {
           this.active = true;
-          map.getTargetElement().style.cursor = 'grabbing';
+          target.style.cursor = 'grabbing';
           return true;
         } else {
           return false;
@@ -447,7 +447,7 @@ const Index: m.ClosureComponent = () => {
         pointLayer,
       ],
     });
-    map.addControl(new GeolocateControl(map)),
+    map.addControl(new GeolocateControl(map));
 
     requestAnimationFrame(() => {
       const invisibleElevation = document.querySelector('.elevation-invisible canvas') as HTMLCanvasElement;
@@ -470,7 +470,7 @@ const Index: m.ClosureComponent = () => {
     });
 
 
-    map.on('pointermove', (olEvt: ol.MapBrowserEvent<UIEvent>) => {
+    map.on('pointermove', (olEvt) => {
       const evt = olEvt.originalEvent as PointerEvent;
       let x = Math.round(evt.clientX);
       let y = Math.round(evt.clientY);
@@ -511,14 +511,14 @@ const Index: m.ClosureComponent = () => {
             pointSource.addFeature(pointFeature);
           }
           pointSource.changed();
-          map.getTargetElement().style.cursor = 'grab';
+          target.style.cursor = 'grab';
         } else {
           hoverStop = undefined;
           if (pointSource.hasFeature(pointFeature)) {
             pointSource.removeFeature(pointFeature);
           }
           pointSource.changed();
-          map.getTargetElement().style.cursor = '';
+          target.style.cursor = '';
         }
       }
 
@@ -599,7 +599,7 @@ const Index: m.ClosureComponent = () => {
         m('linearGradient', {id: `grad${i}`, x1: '0%', y1: '100%', x2: '0%', y2: '0%'},
           m('stop[offset=0%]', {style: `stop-color: ${lowerColor}`}),
           m('stop[offset=100%]', {style: `stop-color: ${upperColor}`}),
-        )
+        ),
       ),
       m('path.Index-ribbon', {
         d: `
@@ -665,8 +665,8 @@ const Index: m.ClosureComponent = () => {
                 d3Array.ticks(0, (svgHeight - svgBottomPadding - 50) / yPerElev, 10).map((tickElev, i) =>
                   m('g', {transform: `translate(${svgWidth / 2 - r}, ${elevToY(tickElev)})`},
                     m('line.Index-axis-tick', {x1: 0, y1: 0, x2: -tickLineLength, y2: 0}),
-                    m('text.Index-axis-tick-label', {x: -tickLineLength-tickTextPadding}, tickElev.toLocaleString() + (i === 0 ? ' ft' : ''))
-                  )
+                    m('text.Index-axis-tick-label', {x: -tickLineLength-tickTextPadding}, tickElev.toLocaleString() + (i === 0 ? ' ft' : '')),
+                  ),
                 ),
               ),
               m('g', {transform: `translate(${svgWidth/2}, 0)`},
@@ -785,9 +785,9 @@ const Index: m.ClosureComponent = () => {
                       }),
                     ),
                   ];
-                })
+                }),
               ),
-            ]
+            ],
           ),
           m('', 'alpha'),
           m('input.Index-alpha-slider[type=range][min=0][max=1][step=0.01]', {value: alpha$(), oninput: (ev: InputEvent) => {
@@ -796,7 +796,7 @@ const Index: m.ClosureComponent = () => {
           }}),
           m('', 'theme'),
           m('select.Index-theme-select', {value: theme$(), onchange: (ev: InputEvent) => theme$((ev.target as HTMLSelectElement).value as Theme)},
-            Object.keys(Theme).map(theme => m('option', {value: theme}, theme))
+            Object.keys(Theme).map(theme => m('option', {value: theme}, theme)),
           ),
         ),
       );

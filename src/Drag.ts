@@ -3,21 +3,21 @@ import m from 'mithril';
 type Point = [number, number];
 
 export class Drag {
-  static current?: Drag
+  static current?: Drag;
 
-  consummationTimeThreshold = 200
-  consummationDistanceThreshold = 4
+  consummationTimeThreshold = 200;
+  consummationDistanceThreshold = 4;
 
-  startPx?: Point
-  startTime?: number
-  consummated?: boolean
+  startPx?: Point;
+  startTime?: number;
+  consummated?: boolean;
 
-  lastPx?: Point
-  deltaPx: Point
-  dPx: Point
+  lastPx?: Point;
+  deltaPx: Point;
+  dPx: Point;
 
-  _onMouseMove?: (moveEvent: MouseEvent) => void
-  _onMouseUp?: (moveEvent: MouseEvent) => void
+  _onMouseMove?: (moveEvent: MouseEvent) => void;
+  _onMouseUp?: (moveEvent: MouseEvent) => void;
 
   constructor() {
     this.deltaPx = undefined as any;  // TODO: HACK
