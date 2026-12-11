@@ -1,6 +1,9 @@
-import Stream from 'mithril/stream';
+import Stream from "mithril/stream";
 
-export default function StoredStream<T>(key: string, initialValue?: T): Stream<T> {
+export default function StoredStream<T>(
+  key: string,
+  initialValue?: T,
+): Stream<T> {
   const stream = Stream<T>();
 
   // When the stream changes, save it to localStorage
@@ -10,10 +13,12 @@ export default function StoredStream<T>(key: string, initialValue?: T): Stream<T
 
   // When localStorage changes, load it into the stream
   const onStorage = (ev: StorageEvent) => {
-    if (ev.key !== key) { return; }
+    if (ev.key !== key) {
+      return;
+    }
     stream(JSON.parse(localStorage.getItem(key)!));
   };
-  window.addEventListener('storage', onStorage);
+  window.addEventListener("storage", onStorage);
 
   // Try initializing from localStorage, using initialValue (if present) as a backup
   const maybeStored = localStorage.getItem(key);

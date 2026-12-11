@@ -1,35 +1,34 @@
-import './Index.css';
+import "./Index.css";
 
-import m from 'mithril';
-import StoredStream from '../StoredStream';
+import m from "mithril";
+import StoredStream from "../StoredStream";
 
-import 'ol/ol.css';
-import type * as ol from 'ol';
-import olMap from 'ol/Map';
-import olView from 'ol/View';
-import olLayerTile from 'ol/layer/Tile';
-import olLayerWebGLTile from 'ol/layer/WebGLTile';
-import olVectorLayer from 'ol/layer/Vector';
-import olVectorSource from 'ol/source/Vector';
-import * as olStyle from 'ol/style';
-import olPoint from 'ol/geom/Point';
-import olFeature from 'ol/Feature';
-import olSourceXYZ from 'ol/source/XYZ';
-import olSourceImageTile from 'ol/source/ImageTile';
-import { Control } from 'ol/control';
-import * as olProj from 'ol/proj';
-import * as olInteraction from 'ol/interaction';
+import "ol/ol.css";
+import type * as ol from "ol";
+import olMap from "ol/Map";
+import olView from "ol/View";
+import olLayerTile from "ol/layer/Tile";
+import olLayerWebGLTile from "ol/layer/WebGLTile";
+import olVectorLayer from "ol/layer/Vector";
+import olVectorSource from "ol/source/Vector";
+import * as olStyle from "ol/style";
+import olPoint from "ol/geom/Point";
+import olFeature from "ol/Feature";
+import olSourceXYZ from "ol/source/XYZ";
+import olSourceImageTile from "ol/source/ImageTile";
+import { Control } from "ol/control";
+import * as olProj from "ol/proj";
+import * as olInteraction from "ol/interaction";
 
-import * as d3Array from 'd3-array';
-import * as d3Color from 'd3-color';
+import * as d3Array from "d3-array";
+import * as d3Color from "d3-color";
 
-import { Drag } from '../Drag';
-import _ from 'lodash';
+import { Drag } from "../Drag";
+import _ from "lodash";
 
-import tippy from 'tippy.js';
-import 'tippy.js/dist/tippy.css';
-import classNames from 'classnames';
-
+import tippy from "tippy.js";
+import "tippy.js/dist/tippy.css";
+import classNames from "classnames";
 
 function colorStringToTuple(s: string): [number, number, number] {
   const rgb = d3Color.color(s)!.rgb();
@@ -61,11 +60,14 @@ class GeolocateControl extends Control {
   constructor(map: any) {
     let onClick = () => {
       navigator.geolocation.getCurrentPosition((position) => {
-        let projectedPosition = olProj.fromLonLat([position.coords.longitude, position.coords.latitude], map.getView().getProjection());
+        let projectedPosition = olProj.fromLonLat(
+          [position.coords.longitude, position.coords.latitude],
+          map.getView().getProjection(),
+        );
         map.getView().setCenter(projectedPosition);
       });
     };
-    super({element: GeolocateControl.buildElement(onClick) });
+    super({ element: GeolocateControl.buildElement(onClick) });
   }
 
   static buildElement(onClick: () => void): HTMLElement {
@@ -74,7 +76,7 @@ class GeolocateControl extends Control {
     button.title = "Show your location";
     button.innerHTML = '<div class="GeolocateControl-button-icon"></div>';
 
-    button.addEventListener('click', onClick);
+    button.addEventListener("click", onClick);
 
     let el = document.createElement("div");
     el.className = "ol-unselectable ol-control GeolocateControl";
@@ -85,21 +87,23 @@ class GeolocateControl extends Control {
 }
 
 interface TooltipAttrs {
-  setColor: (color: string) => void,
-  remove: () => void,
+  setColor: (color: string) => void;
+  remove: () => void;
 }
 const Tooltip: m.ClosureComponent<TooltipAttrs> = () => {
   return {
-    view: ({attrs: {setColor, remove}}) => {
-      return m('.Tooltip',
-        m('.Tooltip-x', {
+    view: ({ attrs: { setColor, remove } }) => {
+      return m(
+        ".Tooltip",
+        m(".Tooltip-x", {
           onclick: () => remove(),
         }),
-        m('.Tooltip-grid',
+        m(
+          ".Tooltip-grid",
           colors.map((color) =>
-            m('.Tooltip-swatch', {
+            m(".Tooltip-swatch", {
               style: {
-                boxShadow: color + ' 0px 0px 0px 14px inset',
+                boxShadow: color + " 0px 0px 0px 14px inset",
               },
               onclick: () => setColor(color),
             }),
@@ -110,25 +114,23 @@ const Tooltip: m.ClosureComponent<TooltipAttrs> = () => {
   };
 };
 
-
-
 interface Stop {
-  elevation: number,
-  colorDown: [number, number, number],
-  colorUp: [number, number, number],
-  editable?: boolean,
+  elevation: number;
+  colorDown: [number, number, number];
+  colorUp: [number, number, number];
+  editable?: boolean;
 }
 
 enum Theme {
-  dark = 'dark',
-  light = 'light',
-  black = 'black',
-  white = 'white',
+  dark = "dark",
+  light = "light",
+  black = "black",
+  white = "white",
 }
 
 interface View {
-  center: [number, number],
-  zoom: number,
+  center: [number, number];
+  zoom: number;
 }
 
 const tickTextPadding = 5;
@@ -141,26 +143,26 @@ const r = ribbonWidth / 2;
 const maxNumStops = 10;
 
 const Index: m.ClosureComponent = () => {
-  const theme$ = StoredStream<Theme>('elevator:theme', Theme.light);
+  const theme$ = StoredStream<Theme>("elevator:theme", Theme.light);
   theme$.map(() => m.redraw());
 
-  const view$ = StoredStream<View>('elevator:view', {
+  const view$ = StoredStream<View>("elevator:view", {
     center: [-122.3328, 47.6061],
     zoom: 10,
   });
 
   let defaultStops: Stop[] = [
-    { elevation: 125, colorDown:[233,30,99], colorUp: [233,30,99] },
-    { elevation: 250, colorDown:[156,39,176], colorUp: [156,39,176] },
-    { elevation: 500, colorDown:[3,169,244], colorUp: [3,169,244] },
-    { elevation: 1000, colorDown:[205,220,57], colorUp: [205,220,57] },
-    { elevation: 2000, colorDown:[255,152,0], colorUp: [255,152,0] },
-    { elevation: 4000, colorDown:[3,169,244], colorUp: [3,169,244] },
-    { elevation: 8000, colorDown:[255,152,0], colorUp: [233,30,99] },
+    { elevation: 125, colorDown: [233, 30, 99], colorUp: [233, 30, 99] },
+    { elevation: 250, colorDown: [156, 39, 176], colorUp: [156, 39, 176] },
+    { elevation: 500, colorDown: [3, 169, 244], colorUp: [3, 169, 244] },
+    { elevation: 1000, colorDown: [205, 220, 57], colorUp: [205, 220, 57] },
+    { elevation: 2000, colorDown: [255, 152, 0], colorUp: [255, 152, 0] },
+    { elevation: 4000, colorDown: [3, 169, 244], colorUp: [3, 169, 244] },
+    { elevation: 8000, colorDown: [255, 152, 0], colorUp: [233, 30, 99] },
   ];
-  let stops$ = StoredStream('elevator:stops', defaultStops);
+  let stops$ = StoredStream("elevator:stops", defaultStops);
   function refreshStops() {
-    stops$(_.sortBy(stops$(), 'elevation'));
+    stops$(_.sortBy(stops$(), "elevation"));
     contoursLayer?.updateStyleVariables(stopUniforms$());
   }
   let stopUniforms$ = stops$.map((stops) => {
@@ -168,17 +170,25 @@ const Index: m.ClosureComponent = () => {
       occupied_stops: stops.length,
     };
     for (let i = 0; i <= maxNumStops; i++) {
-      const stop: Stop = stops[Math.min(i, stops.length - 1)] || {elevation: 0, colorDown: [0,0,0,0], colorUp: [0,0,0,0]};
+      const stop: Stop = stops[Math.min(i, stops.length - 1)] || {
+        elevation: 0,
+        colorDown: [0, 0, 0, 0],
+        colorUp: [0, 0, 0, 0],
+      };
       Object.assign(stopUniforms, {
         [`e${i}`]: stop.elevation,
-        [`d${i}_0`]: stop.colorDown[0], [`d${i}_1`]: stop.colorDown[1], [`d${i}_2`]: stop.colorDown[2],
-        [`u${i}_0`]: stop.colorUp[0], [`u${i}_1`]: stop.colorUp[1], [`u${i}_2`]: stop.colorUp[2],
+        [`d${i}_0`]: stop.colorDown[0],
+        [`d${i}_1`]: stop.colorDown[1],
+        [`d${i}_2`]: stop.colorDown[2],
+        [`u${i}_0`]: stop.colorUp[0],
+        [`u${i}_1`]: stop.colorUp[1],
+        [`u${i}_2`]: stop.colorUp[2],
       });
     }
     return stopUniforms;
   });
 
-  let alpha$ = StoredStream('elevator:alpha', 0.5);
+  let alpha$ = StoredStream("elevator:alpha", 0.5);
 
   let hoverStop: Stop | undefined;
   let hoverGradX: number;
@@ -189,7 +199,7 @@ const Index: m.ClosureComponent = () => {
   let contoursLayer: olLayerWebGLTile | undefined;
 
   function pixelToElevation(pixel: number[]) {
-    return ((pixel[0] * 256 + pixel[1] + pixel[2] / 256) - 32768) * 3.281;
+    return (pixel[0] * 256 + pixel[1] + pixel[2] / 256 - 32768) * 3.281;
   }
 
   // returns the index of the stop higher than the given elevation, or stops.length if there is none
@@ -210,21 +220,22 @@ const Index: m.ClosureComponent = () => {
   const backgroundTiles = new olLayerTile({});
   const foregroundTiles = new olLayerTile({});
 
-  const ext = window.devicePixelRatio > 1 ? '@2x.png' : '.png';
+  const ext = window.devicePixelRatio > 1 ? "@2x.png" : ".png";
   const tilePixelRatio = window.devicePixelRatio > 1 ? 2 : 1;
-  const makeSource = (name: string) => new olSourceXYZ({
-    url: `https://a.basemaps.cartocdn.com/${name}/{z}/{x}/{y}${ext}`,
-    tilePixelRatio,
-  });
+  const makeSource = (name: string) =>
+    new olSourceXYZ({
+      url: `https://a.basemaps.cartocdn.com/${name}/{z}/{x}/{y}${ext}`,
+      tilePixelRatio,
+    });
   const backgroundSources = {
-    dark: makeSource('dark_nolabels'),
-    light: makeSource('light_nolabels'),
-    black: 'black',
-    white: 'white',
+    dark: makeSource("dark_nolabels"),
+    light: makeSource("light_nolabels"),
+    black: "black",
+    white: "white",
   };
   const foregroundSources = {
-    dark: makeSource('dark_only_labels'),
-    light: makeSource('light_only_labels'),
+    dark: makeSource("dark_only_labels"),
+    light: makeSource("light_only_labels"),
     black: null,
     white: null,
   };
@@ -249,12 +260,12 @@ const Index: m.ClosureComponent = () => {
   function oncreateMap(vnode: m.VnodeDOM) {
     const target = vnode.dom as HTMLElement;
 
-    const mapzenKey = 'nyhacpH_Qpixarat23uoRg';
+    const mapzenKey = "nyhacpH_Qpixarat23uoRg";
 
     const elevationSource = new olSourceImageTile({
       // attributions: attributions,
       url: `https://tile.nextzen.org/tilezen/terrain/v1/512/terrarium/{z}/{x}/{y}.png?api_key=${mapzenKey}`,
-      crossOrigin: 'anonymous',
+      crossOrigin: "anonymous",
       maxZoom: 14,
       interpolate: false,
       transition: 0,
@@ -262,8 +273,8 @@ const Index: m.ClosureComponent = () => {
 
     // const interpolateLab = d3.interpolateLab;
 
-    const canvas = document.createElement('canvas');
-    canvas.id = 'icon-canvas';
+    const canvas = document.createElement("canvas");
+    canvas.id = "icon-canvas";
     canvas.width = 300 * devicePixelRatio;
     canvas.height = 300 * devicePixelRatio;
     const ctx = canvas.getContext("2d")!;
@@ -277,9 +288,10 @@ const Index: m.ClosureComponent = () => {
       style: () => {
         ctx.clearRect(0, 0, 300, 300);
 
-        ctx.save(); {
+        ctx.save();
+        {
           ctx.translate(150, 150);
-          ctx.rotate(Math.atan2(hoverGradY, hoverGradX) + Math.PI/2);
+          ctx.rotate(Math.atan2(hoverGradY, hoverGradX) + Math.PI / 2);
 
           const xr = 20;
           const yr = 16;
@@ -313,29 +325,32 @@ const Index: m.ClosureComponent = () => {
           // ctx.fillStyle = colorArrayToString(hoverStop!.colorUp, alpha$());
           // ctx.arc(0, 0, 15, Math.PI/2, 3*Math.PI/2, true);
           // ctx.fill();
-        } ctx.restore();
+        }
+        ctx.restore();
 
         if (!dragInteraction.active) {
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
-          ctx.font = '10px Helvetica';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.font = "10px Helvetica";
 
-          const text = 'SHIFT to drag';
+          const text = "SHIFT to drag";
 
           const [fgColor, bgColor] = {
-            light: ['rgba(0,0,0,1)', 'rgba(255,255,255,1)'],
-            white: ['rgba(0,0,0,1)', 'rgba(255,255,255,1)'],
-            dark: ['rgba(255,255,255,1)', 'rgba(0,0,0,1)'],
-            black: ['rgba(255,255,255,1)', 'rgba(0,0,0,1)'],
+            light: ["rgba(0,0,0,1)", "rgba(255,255,255,1)"],
+            white: ["rgba(0,0,0,1)", "rgba(255,255,255,1)"],
+            dark: ["rgba(255,255,255,1)", "rgba(0,0,0,1)"],
+            black: ["rgba(255,255,255,1)", "rgba(0,0,0,1)"],
           }[theme$()];
 
-          ctx.save(); {
-            ctx.filter = 'blur(1px)';
+          ctx.save();
+          {
+            ctx.filter = "blur(1px)";
             ctx.fillStyle = bgColor;
             ctx.fillText(text, 150, 170);
             ctx.fillText(text, 150, 170);
             ctx.fillText(text, 150, 170);
-          } ctx.restore();
+          }
+          ctx.restore();
 
           ctx.fillStyle = fgColor;
           ctx.fillText(text, 150, 170);
@@ -367,7 +382,7 @@ const Index: m.ClosureComponent = () => {
       handleDownEvent(mapBrowserEvent: ol.MapBrowserEvent<PointerEvent>) {
         if (hoverStop !== undefined && mapBrowserEvent.originalEvent.shiftKey) {
           this.active = true;
-          target.style.cursor = 'grabbing';
+          target.style.cursor = "grabbing";
           return true;
         } else {
           return false;
@@ -381,47 +396,52 @@ const Index: m.ClosureComponent = () => {
     }
     const dragInteraction = new ContourDrag();
 
-    const elevationExpr =
+    const elevationExpr = [
+      "*",
       [
-        '*',
+        "-",
         [
-          '-',
-          [
-            '+',
-            ['*', 256 * 255, ['band', 1]],
-            [
-              '+',
-              ['*', 256, ['band', 2]],
-              ['band', 3],
-            ],
-          ],
-          32768,
+          "+",
+          ["*", 256 * 255, ["band", 1]],
+          ["+", ["*", 256, ["band", 2]], ["band", 3]],
         ],
-        3.281,
-      ];
-    let interpolateExpr: any[] =
-      [
-        'interpolate',
-        ['linear'],
-        elevationExpr,
-        0,
-        ['color', ['var', 'd0_0'], ['var', 'd0_1'], ['var', 'd0_2'], 0],
-      ];
+        32768,
+      ],
+      3.281,
+    ];
+    let interpolateExpr: any[] = [
+      "interpolate",
+      ["linear"],
+      elevationExpr,
+      0,
+      ["color", ["var", "d0_0"], ["var", "d0_1"], ["var", "d0_2"], 0],
+    ];
     for (let i = 0; i < maxNumStops; i++) {
       interpolateExpr.push(
-        ['var', `e${i}`],
-        ['color', ['var', `d${i}_0`], ['var', `d${i}_1`], ['var', `d${i}_2`], ['var', 'alpha']],
-        ['var', `e${i}`],
-        ['color', ['var', `u${i}_0`], ['var', `u${i}_1`], ['var', `u${i}_2`], ['var', 'alpha']],
+        ["var", `e${i}`],
+        [
+          "color",
+          ["var", `d${i}_0`],
+          ["var", `d${i}_1`],
+          ["var", `d${i}_2`],
+          ["var", "alpha"],
+        ],
+        ["var", `e${i}`],
+        [
+          "color",
+          ["var", `u${i}_0`],
+          ["var", `u${i}_1`],
+          ["var", `u${i}_2`],
+          ["var", "alpha"],
+        ],
       );
     }
-    let colorExpr: any[] =
-      [
-        'case',
-        ['==', ['var', 'occupied_stops'], 0],
-        ['color', 0, 0, 0, 0],
-        interpolateExpr,
-      ];
+    let colorExpr: any[] = [
+      "case",
+      ["==", ["var", "occupied_stops"], 0],
+      ["color", 0, 0, 0, 0],
+      interpolateExpr,
+    ];
     contoursLayer = new olLayerWebGLTile({
       source: elevationSource,
       style: {
@@ -441,7 +461,7 @@ const Index: m.ClosureComponent = () => {
         contoursLayer,
         new olLayerTile({
           source: elevationSource,
-          className: 'elevation-invisible',
+          className: "elevation-invisible",
         }),
         foregroundTiles,
         pointLayer,
@@ -450,11 +470,13 @@ const Index: m.ClosureComponent = () => {
     map.addControl(new GeolocateControl(map));
 
     requestAnimationFrame(() => {
-      const invisibleElevation = document.querySelector('.elevation-invisible canvas') as HTMLCanvasElement;
-      invisibleElevation.style.opacity = '0';
+      const invisibleElevation = document.querySelector(
+        ".elevation-invisible canvas",
+      ) as HTMLCanvasElement;
+      invisibleElevation.style.opacity = "0";
     });
 
-    map.on('moveend', () => {
+    map.on("moveend", () => {
       const view = map.getView();
       view$({
         center: olProj.toLonLat(view.getCenter()!) as [number, number],
@@ -463,20 +485,23 @@ const Index: m.ClosureComponent = () => {
     });
 
     view$.map((view) => {
-      map.setView(new olView({
-        center: olProj.fromLonLat(view.center),
-        zoom: view.zoom,
-      }));
+      map.setView(
+        new olView({
+          center: olProj.fromLonLat(view.center),
+          zoom: view.zoom,
+        }),
+      );
     });
 
-
-    map.on('pointermove', (olEvt) => {
+    map.on("pointermove", (olEvt) => {
       const evt = olEvt.originalEvent as PointerEvent;
       let x = Math.round(evt.clientX);
       let y = Math.round(evt.clientY);
-      const invisibleElevation = document.querySelector('.elevation-invisible canvas') as HTMLCanvasElement;
-      const ctx = invisibleElevation.getContext('2d')!;
-      let pixel = ctx.getImageData(x, y, 1, 1).data;  // TODO: only works cuz map is top-left lol
+      const invisibleElevation = document.querySelector(
+        ".elevation-invisible canvas",
+      ) as HTMLCanvasElement;
+      const ctx = invisibleElevation.getContext("2d")!;
+      let pixel = ctx.getImageData(x, y, 1, 1).data; // TODO: only works cuz map is top-left lol
       let e = pixelToElevation(pixel as any);
       hoveredElevation = e;
 
@@ -496,8 +521,12 @@ const Index: m.ClosureComponent = () => {
           let pixel = ctx.getImageData(x + dx, y + dy, 1, 1).data;
           let e = pixelToElevation(pixel as any);
           let i = getNextStopIdx(stops$(), e);
-          if (i < iMin) { iMin = i; }
-          if (i > iMax) { iMax = i; }
+          if (i < iMin) {
+            iMin = i;
+          }
+          if (i > iMax) {
+            iMax = i;
+          }
           hoverGradX += e * dx;
           hoverGradY += e * dy;
         }
@@ -506,19 +535,19 @@ const Index: m.ClosureComponent = () => {
       if (!dragInteraction.active) {
         if (iMax > iMin) {
           hoverStop = stops$()[iMin];
-          pointFeature.set('fill', hoverStop.colorUp);  // TODO
+          pointFeature.set("fill", hoverStop.colorUp); // TODO
           if (!pointSource.hasFeature(pointFeature)) {
             pointSource.addFeature(pointFeature);
           }
           pointSource.changed();
-          target.style.cursor = 'grab';
+          target.style.cursor = "grab";
         } else {
           hoverStop = undefined;
           if (pointSource.hasFeature(pointFeature)) {
             pointSource.removeFeature(pointFeature);
           }
           pointSource.changed();
-          target.style.cursor = '';
+          target.style.cursor = "";
         }
       }
 
@@ -528,16 +557,19 @@ const Index: m.ClosureComponent = () => {
 
   let yPerElev = 600 / 2000;
   function elevToY(elev: number) {
-    return (svgHeight - svgBottomPadding) - elev * yPerElev;
+    return svgHeight - svgBottomPadding - elev * yPerElev;
   }
   function yToElev(y: number) {
-    return ((svgHeight - svgBottomPadding) - y) / yPerElev;
+    return (svgHeight - svgBottomPadding - y) / yPerElev;
   }
 
   let dragActive = false;
 
   class StopDrag extends Drag {
-    constructor(readonly initialElev: number, readonly setElev: (elev: number) => void) {
+    constructor(
+      readonly initialElev: number,
+      readonly setElev: (elev: number) => void,
+    ) {
       super();
     }
 
@@ -545,8 +577,12 @@ const Index: m.ClosureComponent = () => {
       this.setElev(yToElev(elevToY(this.initialElev) + this.deltaPx![1]));
     }
 
-    onConsummate() { dragActive = true; }
-    onUp() { dragActive = false; }
+    onConsummate() {
+      dragActive = true;
+    }
+    onUp() {
+      dragActive = false;
+    }
   }
 
   class AxisDrag extends Drag {
@@ -567,7 +603,9 @@ const Index: m.ClosureComponent = () => {
       this.draggedElev = yToElev(y);
       dragActive = true;
     }
-    onUp() { dragActive = false; }
+    onUp() {
+      dragActive = false;
+    }
   }
 
   function onclickBackground(ev: MouseEvent) {
@@ -591,17 +629,27 @@ const Index: m.ClosureComponent = () => {
   }
 
   const backgroundSource = backgroundSources[theme$()];
-  const background = typeof backgroundSource === 'string' ? backgroundSource : undefined;
+  const background =
+    typeof backgroundSource === "string" ? backgroundSource : undefined;
 
-  function makeRibbon(i: number, lowerY: number, lowerColor: string, upperY: number, upperColor: string) {
+  function makeRibbon(
+    i: number,
+    lowerY: number,
+    lowerColor: string,
+    upperY: number,
+    upperColor: string,
+  ) {
     return [
-      m('defs',
-        m('linearGradient', {id: `grad${i}`, x1: '0%', y1: '100%', x2: '0%', y2: '0%'},
-          m('stop[offset=0%]', {style: `stop-color: ${lowerColor}`}),
-          m('stop[offset=100%]', {style: `stop-color: ${upperColor}`}),
+      m(
+        "defs",
+        m(
+          "linearGradient",
+          { id: `grad${i}`, x1: "0%", y1: "100%", x2: "0%", y2: "0%" },
+          m("stop[offset=0%]", { style: `stop-color: ${lowerColor}` }),
+          m("stop[offset=100%]", { style: `stop-color: ${upperColor}` }),
         ),
       ),
-      m('path.Index-ribbon', {
+      m("path.Index-ribbon", {
         d: `
           M ${-r} ${lowerY}
           L ${-r} ${upperY}
@@ -617,186 +665,283 @@ const Index: m.ClosureComponent = () => {
 
   return {
     view: () => {
-      return m('.Index', {'data-theme': theme$()},
-        m('.Index-map', {
+      return m(
+        ".Index",
+        { "data-theme": theme$() },
+        m(".Index-map", {
           oncreate: oncreateMap,
           style: {
             background,
           },
         }),
-        m('.Index-display', hoveredElevation !== undefined ? `${hoveredElevation.toFixed(0)} ft`: ''),
-        m('.Index-controls',
-          m('svg.Index-stops-svg', {
-            oncreate: ({dom}) => {
-              svgDom = dom as HTMLElement;
-              function onResize() {
-                const bbox = dom.getBoundingClientRect();
-                svgWidth = bbox.width;
-                svgHeight = bbox.height;
-                m.redraw();
-              }
-              window.addEventListener('resize', onResize);
-              onResize();
+        m(
+          ".Index-display",
+          hoveredElevation !== undefined
+            ? `${hoveredElevation.toFixed(0)} ft`
+            : "",
+        ),
+        m(
+          ".Index-controls",
+          m(
+            "svg.Index-stops-svg",
+            {
+              oncreate: ({ dom }) => {
+                svgDom = dom as HTMLElement;
+                function onResize() {
+                  const bbox = dom.getBoundingClientRect();
+                  svgWidth = bbox.width;
+                  svgHeight = bbox.height;
+                  m.redraw();
+                }
+                window.addEventListener("resize", onResize);
+                onResize();
+              },
             },
-          },
-            svgWidth && svgHeight && [
-              m('filter#blur',
-                m('feGaussianBlur', {stdDeviation: 5}),
-                m('feColorMatrix', {
-                  type: 'matrix',
-                  values: `
+            svgWidth &&
+              svgHeight && [
+                m(
+                  "filter#blur",
+                  m("feGaussianBlur", { stdDeviation: 5 }),
+                  m("feColorMatrix", {
+                    type: "matrix",
+                    values: `
                     1 0 0 0 0
                     0 1 0 0 0
                     0 0 1 0 0
                     0 0 0 3 0
                   `,
-                }),
-              ),
-              m('pattern#diagonals[width=8][height=8][patternUnits=userSpaceOnUse]',
-                m('path', {
-                  d: "M-2,2 l4,-4 M0,8 l8,-8 M6,10 l4,-4",
-                  style: { stroke: '#aaa', strokeWidth: 2 },
-                }),
-              ),
-              m('g.Index-axis', {
-                onmousedown: (ev: MouseEvent) => new AxisDrag().start(ev),
-              },
-                m('rect', {fill: 'transparent', width: svgWidth / 2 - r, height: svgHeight, x: 0}),
-                d3Array.ticks(0, (svgHeight - svgBottomPadding - 50) / yPerElev, 10).map((tickElev, i) =>
-                  m('g', {transform: `translate(${svgWidth / 2 - r}, ${elevToY(tickElev)})`},
-                    m('line.Index-axis-tick', {x1: 0, y1: 0, x2: -tickLineLength, y2: 0}),
-                    m('text.Index-axis-tick-label', {x: -tickLineLength-tickTextPadding}, tickElev.toLocaleString() + (i === 0 ? ' ft' : '')),
-                  ),
+                  }),
                 ),
-              ),
-              m('g', {transform: `translate(${svgWidth/2}, 0)`},
-                m('rect.Index-ribbon-background', {
-                  x: -ribbonWidth / 2,
-                  y: 0,
-                  width: ribbonWidth,
-                  height: svgHeight,
-                  fill: stops$().length === 0 ? 'url(#diagonals)' : 'transparent',
-                  stroke: 'none',
-                  onclick: onclickBackground,
-                }),
-                stops$().map((lowerStop, i) => {
-                  const lowerY = elevToY(lowerStop.elevation)!;
-                  let lowerColor = colorTupleToString(lowerStop.colorUp, alpha$());
-
-                  let ribbons = [];
-                  const upperStop = stops$()[i + 1];
-                  if (upperStop) {
-                    const upperY = elevToY(upperStop.elevation)!;
-                    const upperColor = colorTupleToString(upperStop.colorDown, alpha$());
-                    ribbons.push(makeRibbon(i + 1, lowerY, lowerColor, upperY, upperColor));
-                  } else {
-                    const upperY = 0;
-                    const upperColor = lowerColor;
-                    ribbons.push(makeRibbon(i + 1, lowerY, lowerColor, upperY, upperColor));
-                  }
-
-                  if (i === 0) {
-                    ribbons.push(makeRibbon(0, elevToY(0)!, colorTupleToString(lowerStop.colorDown, 0), lowerY, colorTupleToString(lowerStop.colorDown, alpha$())));
-                  }
-
-                  function onmousedownTriangle(ev: MouseEvent) {
-                    new StopDrag(lowerStop.elevation, (e) => {
-                      lowerStop.elevation = e;
-                      refreshStops();
-                    }).start(ev);
-                  }
-
-                  function oncreateTriangle(dom: HTMLElement, dir: 'colorUp' | 'colorDown') {
-                    const tooltipContent = document.createElement('div');
-                    tippy(dom, {
-                      content: () => {
-                        m.mount(tooltipContent, {view: () => m(Tooltip, {
-                          setColor: (color) => {
-                            stops$()[i][dir] = colorStringToTuple(color);
-                            refreshStops();
-                            m.redraw();
-                          },
-                          remove: () => {
-                            stops$().splice(i, 1);
-                            refreshStops();
-                            m.redraw();
-                          },
-                        })});
-                        return tooltipContent;
-                      },
-                      onDestroy: () => {
-                        m.mount(tooltipContent, null);
-                      },
-                      onShow: () => {
-                        if (dragActive) { return false; }
-                      },
-                      placement: 'left',
-                      offset: [0, -10],
-                      interactive: true,
-                      appendTo: document.body,
-                    });
-                  }
-
-                  return [
-                    ribbons,
-                    m('g', {
-                      class: classNames({['Index-stop-hovered']: lowerStop === hoverStop}),
-                    },
-                      m('path.Index-stop-background', {
-                        d: `
-                          M ${-r} ${lowerY}
-                          L ${0} ${lowerY-20}
-                          L ${r} ${lowerY}
-                          L ${0} ${lowerY+20}
-                          z
-                        `,
-                        fill: 'white',
-                      }),
-                      m('path.Index-stop-triangle', {
-                        d: `
-                          M ${-r} ${lowerY}
-                          L ${r} ${lowerY}
-                          L ${0} ${lowerY+20}
-                        `,
-                        fill: colorTupleToString(lowerStop.colorDown, 1),
-                        onmousedown: onmousedownTriangle,
-                        oncreate: ({dom}) => oncreateTriangle(dom as HTMLElement, 'colorDown'),
-                      }),
-                      m('path.Index-stop-triangle', {
-                        d: `
-                          M ${-r} ${lowerY}
-                          L ${r} ${lowerY}
-                          L ${0} ${lowerY-20}
-                        `,
-                        fill: colorTupleToString(lowerStop.colorUp, 1),
-                        onmousedown: onmousedownTriangle,
-                        oncreate: ({dom}) => oncreateTriangle(dom as HTMLElement, 'colorUp'),
-                      }),
-                      m('path.Index-stop-outline', {
-                        d: `
-                          M ${-r} ${lowerY}
-                          L ${0} ${lowerY-20}
-                          L ${r} ${lowerY}
-                          L ${0} ${lowerY+20}
-                          z
-                        `,
-                        fill: 'none',
-                        stroke: '#888',
-                      }),
+                m(
+                  "pattern#diagonals[width=8][height=8][patternUnits=userSpaceOnUse]",
+                  m("path", {
+                    d: "M-2,2 l4,-4 M0,8 l8,-8 M6,10 l4,-4",
+                    style: { stroke: "#aaa", strokeWidth: 2 },
+                  }),
+                ),
+                m(
+                  "g.Index-axis",
+                  {
+                    onmousedown: (ev: MouseEvent) => new AxisDrag().start(ev),
+                  },
+                  m("rect", {
+                    fill: "transparent",
+                    width: svgWidth / 2 - r,
+                    height: svgHeight,
+                    x: 0,
+                  }),
+                  d3Array
+                    .ticks(
+                      0,
+                      (svgHeight - svgBottomPadding - 50) / yPerElev,
+                      10,
+                    )
+                    .map((tickElev, i) =>
+                      m(
+                        "g",
+                        {
+                          transform: `translate(${svgWidth / 2 - r}, ${elevToY(tickElev)})`,
+                        },
+                        m("line.Index-axis-tick", {
+                          x1: 0,
+                          y1: 0,
+                          x2: -tickLineLength,
+                          y2: 0,
+                        }),
+                        m(
+                          "text.Index-axis-tick-label",
+                          { x: -tickLineLength - tickTextPadding },
+                          tickElev.toLocaleString() + (i === 0 ? " ft" : ""),
+                        ),
+                      ),
                     ),
-                  ];
-                }),
-              ),
-            ],
+                ),
+                m(
+                  "g",
+                  { transform: `translate(${svgWidth / 2}, 0)` },
+                  m("rect.Index-ribbon-background", {
+                    x: -ribbonWidth / 2,
+                    y: 0,
+                    width: ribbonWidth,
+                    height: svgHeight,
+                    fill:
+                      stops$().length === 0 ? "url(#diagonals)" : "transparent",
+                    stroke: "none",
+                    onclick: onclickBackground,
+                  }),
+                  stops$().map((lowerStop, i) => {
+                    const lowerY = elevToY(lowerStop.elevation)!;
+                    let lowerColor = colorTupleToString(
+                      lowerStop.colorUp,
+                      alpha$(),
+                    );
+
+                    let ribbons = [];
+                    const upperStop = stops$()[i + 1];
+                    if (upperStop) {
+                      const upperY = elevToY(upperStop.elevation)!;
+                      const upperColor = colorTupleToString(
+                        upperStop.colorDown,
+                        alpha$(),
+                      );
+                      ribbons.push(
+                        makeRibbon(
+                          i + 1,
+                          lowerY,
+                          lowerColor,
+                          upperY,
+                          upperColor,
+                        ),
+                      );
+                    } else {
+                      const upperY = 0;
+                      const upperColor = lowerColor;
+                      ribbons.push(
+                        makeRibbon(
+                          i + 1,
+                          lowerY,
+                          lowerColor,
+                          upperY,
+                          upperColor,
+                        ),
+                      );
+                    }
+
+                    if (i === 0) {
+                      ribbons.push(
+                        makeRibbon(
+                          0,
+                          elevToY(0)!,
+                          colorTupleToString(lowerStop.colorDown, 0),
+                          lowerY,
+                          colorTupleToString(lowerStop.colorDown, alpha$()),
+                        ),
+                      );
+                    }
+
+                    function onmousedownTriangle(ev: MouseEvent) {
+                      new StopDrag(lowerStop.elevation, (e) => {
+                        lowerStop.elevation = e;
+                        refreshStops();
+                      }).start(ev);
+                    }
+
+                    function oncreateTriangle(
+                      dom: HTMLElement,
+                      dir: "colorUp" | "colorDown",
+                    ) {
+                      const tooltipContent = document.createElement("div");
+                      tippy(dom, {
+                        content: () => {
+                          m.mount(tooltipContent, {
+                            view: () =>
+                              m(Tooltip, {
+                                setColor: (color) => {
+                                  stops$()[i][dir] = colorStringToTuple(color);
+                                  refreshStops();
+                                  m.redraw();
+                                },
+                                remove: () => {
+                                  stops$().splice(i, 1);
+                                  refreshStops();
+                                  m.redraw();
+                                },
+                              }),
+                          });
+                          return tooltipContent;
+                        },
+                        onDestroy: () => {
+                          m.mount(tooltipContent, null);
+                        },
+                        onShow: () => {
+                          if (dragActive) {
+                            return false;
+                          }
+                        },
+                        placement: "left",
+                        offset: [0, -10],
+                        interactive: true,
+                        appendTo: document.body,
+                      });
+                    }
+
+                    return [
+                      ribbons,
+                      m(
+                        "g",
+                        {
+                          class: classNames({
+                            ["Index-stop-hovered"]: lowerStop === hoverStop,
+                          }),
+                        },
+                        m("path.Index-stop-background", {
+                          d: `
+                          M ${-r} ${lowerY}
+                          L ${0} ${lowerY - 20}
+                          L ${r} ${lowerY}
+                          L ${0} ${lowerY + 20}
+                          z
+                        `,
+                          fill: "white",
+                        }),
+                        m("path.Index-stop-triangle", {
+                          d: `
+                          M ${-r} ${lowerY}
+                          L ${r} ${lowerY}
+                          L ${0} ${lowerY + 20}
+                        `,
+                          fill: colorTupleToString(lowerStop.colorDown, 1),
+                          onmousedown: onmousedownTriangle,
+                          oncreate: ({ dom }) =>
+                            oncreateTriangle(dom as HTMLElement, "colorDown"),
+                        }),
+                        m("path.Index-stop-triangle", {
+                          d: `
+                          M ${-r} ${lowerY}
+                          L ${r} ${lowerY}
+                          L ${0} ${lowerY - 20}
+                        `,
+                          fill: colorTupleToString(lowerStop.colorUp, 1),
+                          onmousedown: onmousedownTriangle,
+                          oncreate: ({ dom }) =>
+                            oncreateTriangle(dom as HTMLElement, "colorUp"),
+                        }),
+                        m("path.Index-stop-outline", {
+                          d: `
+                          M ${-r} ${lowerY}
+                          L ${0} ${lowerY - 20}
+                          L ${r} ${lowerY}
+                          L ${0} ${lowerY + 20}
+                          z
+                        `,
+                          fill: "none",
+                          stroke: "#888",
+                        }),
+                      ),
+                    ];
+                  }),
+                ),
+              ],
           ),
-          m('', 'alpha'),
-          m('input.Index-alpha-slider[type=range][min=0][max=1][step=0.01]', {value: alpha$(), oninput: (ev: InputEvent) => {
-            alpha$(+(ev.target as HTMLInputElement).value);
-            contoursLayer?.updateStyleVariables({alpha: alpha$()});
-          }}),
-          m('', 'theme'),
-          m('select.Index-theme-select', {value: theme$(), onchange: (ev: InputEvent) => theme$((ev.target as HTMLSelectElement).value as Theme)},
-            Object.keys(Theme).map(theme => m('option', {value: theme}, theme)),
+          m("", "alpha"),
+          m("input.Index-alpha-slider[type=range][min=0][max=1][step=0.01]", {
+            value: alpha$(),
+            oninput: (ev: InputEvent) => {
+              alpha$(+(ev.target as HTMLInputElement).value);
+              contoursLayer?.updateStyleVariables({ alpha: alpha$() });
+            },
+          }),
+          m("", "theme"),
+          m(
+            "select.Index-theme-select",
+            {
+              value: theme$(),
+              onchange: (ev: InputEvent) =>
+                theme$((ev.target as HTMLSelectElement).value as Theme),
+            },
+            Object.keys(Theme).map((theme) =>
+              m("option", { value: theme }, theme),
+            ),
           ),
         ),
       );

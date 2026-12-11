@@ -5,11 +5,13 @@
   bottom: 0;
 }
 
-.Index[data-theme=dark], .Index[data-theme=black] {
+.Index[data-theme="dark"],
+.Index[data-theme="black"] {
   background: black;
 }
 
-.Index[data-theme=light], .Index[data-theme=white] {
+.Index[data-theme="light"],
+.Index[data-theme="white"] {
   background: white;
 }
 
@@ -62,20 +64,24 @@
   flex-grow: 1;
 }
 
-.Index[data-theme=dark] .Index-controls, .Index[data-theme=black] .Index-controls {
+.Index[data-theme="dark"] .Index-controls,
+.Index[data-theme="black"] .Index-controls {
   background-color: #000c;
 }
 
-.Index[data-theme=light] .Index-controls, .Index[data-theme=white] .Index-controls {
+.Index[data-theme="light"] .Index-controls,
+.Index[data-theme="white"] .Index-controls {
   background-color: #fffc;
 }
 
-.Index[data-theme=dark], .Index[data-theme=black] {
+.Index[data-theme="dark"],
+.Index[data-theme="black"] {
   color: white;
   -webkit-text-stroke-color: black;
 }
 
-.Index[data-theme=light], .Index[data-theme=white] {
+.Index[data-theme="light"],
+.Index[data-theme="white"] {
   color: black;
   -webkit-text-stroke-color: white;
 }
@@ -93,7 +99,8 @@
   text-anchor: end;
 }
 
-.Index[data-theme=dark] .Index-axis-tick-label, .Index[data-theme=black] .Index-axis-tick-label {
+.Index[data-theme="dark"] .Index-axis-tick-label,
+.Index[data-theme="black"] .Index-axis-tick-label {
   fill: white;
 }
 
@@ -114,7 +121,6 @@
   outline: none;
 }
 
-
 .Tooltip {
   display: flex;
   align-items: center;
@@ -126,17 +132,14 @@
 }
 
 .Tooltip-x:before {
-  content: '✕';
+  content: "✕";
   font-size: 28px;
 }
-
 
 .Tooltip-grid {
   display: grid;
   grid-template-columns: auto auto auto auto auto auto;
 }
-
-
 
 .Tooltip-swatch {
   width: 28px;
@@ -150,16 +153,16 @@
 }
 
 .GeolocateControl {
-    left: 0.5em;
-    top: 4.5em;
+  left: 0.5em;
+  top: 4.5em;
 }
 
 /**
  * Idiomatic "locate me" icons look like the unicode right-facing arrow, but point up-and-to-the-right.
  */
 .GeolocateControl-button-icon::before {
-    content: "➤";
+  content: "➤";
 }
 .GeolocateControl-button-icon {
-    transform: rotate(-45deg);
+  transform: rotate(-45deg);
 }
