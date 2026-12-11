@@ -7,14 +7,16 @@ import "ol/ol.css";
 import type * as ol from "ol";
 import olMap from "ol/Map";
 import olView from "ol/View";
+import olLayerGroup from "ol/layer/Group";
 import olLayerTile from "ol/layer/Tile";
+import olVectorTileLayer from "ol/layer/VectorTile";
+import { applyBackground, applyStyle } from "ol-mapbox-style";
 import olLayerWebGLTile from "ol/layer/WebGLTile";
 import olVectorLayer from "ol/layer/Vector";
 import olVectorSource from "ol/source/Vector";
 import * as olStyle from "ol/style";
 import olPoint from "ol/geom/Point";
 import olFeature from "ol/Feature";
-import olSourceXYZ from "ol/source/XYZ";
 import olSourceImageTile from "ol/source/ImageTile";
 import { Control } from "ol/control";
 import * as olProj from "ol/proj";
@@ -217,43 +219,50 @@ const Index: m.ClosureComponent = () => {
     return `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${alpha})`;
   }
 
-  const backgroundTiles = new olLayerTile({});
-  const foregroundTiles = new olLayerTile({});
-
-  const ext = window.devicePixelRatio > 1 ? "@2x.png" : ".png";
-  const tilePixelRatio = window.devicePixelRatio > 1 ? 2 : 1;
-  const makeSource = (name: string) =>
-    new olSourceXYZ({
-      url: `https://a.basemaps.cartocdn.com/${name}/{z}/{x}/{y}${ext}`,
-      tilePixelRatio,
+  // Basemaps from OpenFreeMap, which needs no API key. Each style is split in
+  // two so the contours can be drawn between them: the labels (its symbol
+  // layers) on top, everything else underneath.
+  const basemapStyles = { light: "positron", dark: "dark" } as const;
+  const backgroundLayers: Partial<Record<string, olVectorTileLayer>> = {};
+  const foregroundLayers: Partial<Record<string, olVectorTileLayer>> = {};
+  for (const [theme, style] of Object.entries(basemapStyles)) {
+    const background = new olVectorTileLayer({ visible: false });
+    const foreground = new olVectorTileLayer({
+      visible: false,
+      declutter: true,
     });
-  const backgroundSources = {
-    dark: makeSource("dark_nolabels"),
-    light: makeSource("light_nolabels"),
-    black: "black",
-    white: "white",
-  };
-  const foregroundSources = {
-    dark: makeSource("dark_only_labels"),
-    light: makeSource("light_only_labels"),
-    black: null,
-    white: null,
-  };
+    backgroundLayers[theme] = background;
+    foregroundLayers[theme] = foreground;
+    (async () => {
+      const url = `https://tiles.openfreemap.org/styles/${style}`;
+      const glStyle = await (await fetch(url)).json();
+      const ids = (keep: (type: string) => boolean) =>
+        glStyle.layers
+          .filter((l: { type: string }) => keep(l.type))
+          .map((l: { id: string }) => l.id);
+      // The style's "background" layer has no source, which applyStyle
+      // can't take, so it goes in with applyBackground.
+      await applyStyle(background, glStyle, {
+        layers: ids((type) => type !== "symbol" && type !== "background"),
+      });
+      await applyBackground(background, glStyle);
+      await applyStyle(foreground, glStyle, {
+        layers: ids((type) => type === "symbol"),
+      });
+    })();
+  }
+  const backgroundTiles = new olLayerGroup({
+    layers: Object.values(backgroundLayers) as olVectorTileLayer[],
+  });
+  const foregroundTiles = new olLayerGroup({
+    layers: Object.values(foregroundLayers) as olVectorTileLayer[],
+  });
   theme$.map((theme) => {
-    const backgroundSource = backgroundSources[theme];
-    if (backgroundSource instanceof olSourceXYZ) {
-      backgroundTiles.setSource(backgroundSource);
-      backgroundTiles.setVisible(true);
-    } else {
-      backgroundTiles.setVisible(false);
+    for (const [t, layer] of Object.entries(backgroundLayers)) {
+      layer!.setVisible(t === theme);
     }
-
-    const foregroundSource = foregroundSources[theme];
-    if (foregroundSource instanceof olSourceXYZ) {
-      foregroundTiles.setSource(foregroundSource);
-      foregroundTiles.setVisible(true);
-    } else {
-      foregroundTiles.setVisible(false);
+    for (const [t, layer] of Object.entries(foregroundLayers)) {
+      layer!.setVisible(t === theme);
     }
   });
 
@@ -628,9 +637,9 @@ const Index: m.ClosureComponent = () => {
     m.redraw();
   }
 
-  const backgroundSource = backgroundSources[theme$()];
+  // The black and white themes have no basemap, just a solid background.
   const background =
-    typeof backgroundSource === "string" ? backgroundSource : undefined;
+    theme$() === "black" || theme$() === "white" ? theme$() : undefined;
 
   function makeRibbon(
     i: number,

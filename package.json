@@ -20,6 +20,7 @@
     "lodash": "^4.18.1",
     "mithril": "^2.3.8",
     "ol": "^10.11.0",
+    "ol-mapbox-style": "^13.11.0",
     "tippy.js": "^6.3.7"
   },
   "devDependencies": {
